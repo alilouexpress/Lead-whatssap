@@ -1,0 +1,10 @@
+{
+  "name": "يتيح هذا التطبيق للمستخدمين العثور على عملاء محتملين",
+  "description": "يتيح هذا التطبيق للمستخدمين العثور على عملاء محتملين",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
