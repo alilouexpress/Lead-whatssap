@@ -13,6 +13,18 @@ interface ContactManagerProps {
   t: (key: keyof typeof translations['en'], params?: any) => string;
 }
 
+const STATUS_OPTIONS: ContactStatus[] = ['new', 'contacted', 'interested', 'converted', 'do_not_contact'];
+
+/**
+ * Le CSV vient de l'extérieur : on n'accepte qu'un statut connu, sinon 'new'.
+ * Sans ce filtre, une valeur libre remonterait jusqu'à `t('c_<valeur>')` qui
+ * afficherait la clé brute sur la fiche contact.
+ */
+const parseStatus = (raw?: string): ContactStatus => {
+  const value = (raw || '').trim().toLowerCase().replace(/\s+/g, '_');
+  return STATUS_OPTIONS.includes(value as ContactStatus) ? (value as ContactStatus) : 'new';
+};
+
 const ContactManager: React.FC<ContactManagerProps> = ({ contacts, onDelete, onUpdate, onImport, lang, t }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -107,7 +119,7 @@ const ContactManager: React.FC<ContactManagerProps> = ({ contacts, onDelete, onU
              phone: parts[1] || '',
              category: parts[2] || 'Imported',
              address: parts[3] || '',
-             status: (parts[4] as ContactStatus) || 'new',
+             status: parseStatus(parts[4]),
              source: 'manual'
            });
         }
@@ -149,8 +161,6 @@ const ContactManager: React.FC<ContactManagerProps> = ({ contacts, onDelete, onU
           default: return 'bg-slate-100 text-slate-700 border-slate-200';
       }
   }
-
-  const statusOptions: ContactStatus[] = ['new', 'contacted', 'interested', 'converted', 'do_not_contact'];
 
   return (
     <div className="p-6 max-w-6xl mx-auto animate-fade-in">
@@ -234,7 +244,7 @@ const ContactManager: React.FC<ContactManagerProps> = ({ contacts, onDelete, onU
                  </button>
               ))}
               {uniqueCategories.length === 0 && (
-                  <span className="text-slate-400 text-sm italic">No categories found.</span>
+                  <span className="text-slate-400 text-sm italic">{t('noCategoriesFound')}</span>
               )}
            </div>
         </div>
@@ -244,7 +254,7 @@ const ContactManager: React.FC<ContactManagerProps> = ({ contacts, onDelete, onU
         <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-slate-300">
            <User size={48} className="mx-auto text-slate-300 mb-4" />
            <h3 className="text-lg font-semibold text-slate-700">{contacts.length > 0 ? t('foundResults', { count: 0 }) : t('noContacts')}</h3>
-           <p className="text-slate-500 mb-6">{contacts.length > 0 ? t('clearFilters') + " to see contacts." : t('noContactsDesc')}</p>
+           <p className="text-slate-500 mb-6">{contacts.length > 0 ? t('clearFiltersHint') : t('noContactsDesc')}</p>
            {contacts.length === 0 && (
              <div className="flex justify-center gap-4">
                 <button onClick={() => setIsAddModalOpen(true)} className="text-teal-600 font-medium hover:underline">
@@ -286,7 +296,7 @@ const ContactManager: React.FC<ContactManagerProps> = ({ contacts, onDelete, onU
                 </div>
                 <div className="flex items-center gap-3">
                   <MapPin size={14} className="text-slate-400 shrink-0" />
-                  <span className="truncate" title={contact.address}>{contact.address || 'No address'}</span>
+                  <span className="truncate" title={contact.address}>{contact.address || t('noAddress')}</span>
                 </div>
               </div>
 
@@ -302,7 +312,7 @@ const ContactManager: React.FC<ContactManagerProps> = ({ contacts, onDelete, onU
                     onChange={(e) => onUpdate(contact.id, { status: e.target.value as ContactStatus })}
                     className="absolute inset-x-0 bottom-0 top-3 opacity-0 cursor-pointer w-full"
                  >
-                    {statusOptions.map(s => (
+                    {STATUS_OPTIONS.map(s => (
                         <option key={s} value={s}>{t(`c_${s}` as any)}</option>
                     ))}
                  </select>
@@ -366,7 +376,7 @@ const ContactManager: React.FC<ContactManagerProps> = ({ contacts, onDelete, onU
                         onChange={(e) => setNewContact({...newContact, status: e.target.value as ContactStatus})}
                         className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none bg-white"
                       >
-                         {statusOptions.map(s => (
+                         {STATUS_OPTIONS.map(s => (
                              <option key={s} value={s}>{t(`c_${s}` as any)}</option>
                          ))}
                       </select>

@@ -37,7 +37,7 @@ npm run dev
 
 ## 📋 Étapes dans l'interface
 
-1. **Ouvrez** `http://localhost:5173`
+1. **Ouvrez** `http://localhost:3000`
 2. **Cliquez** sur "WhatsApp" dans la sidebar gauche (avec badge NEW)
 3. **Scannez** le QR code affiché avec votre téléphone :
    - Ouvrez WhatsApp sur votre téléphone
@@ -105,7 +105,7 @@ Bonjour {name}, nous avons une offre spéciale pour vous...
 
 ```
 LeadsUp
-├── Front React (Vite) — port 5173
+├── Front React (Vite) — port 3000
 │   ├── Lead Finder [INTACT]
 │   ├── Contacts [INTACT]
 │   ├── Dashboard [INTACT]

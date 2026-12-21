@@ -1,6 +1,7 @@
 import React from 'react';
 import { Contact, Language } from '../types';
 import { translations, t as translate } from '../translations';
+import { computeDashboardStats } from '../services/stats';
 import { Users, Send, TrendingUp, Clock } from 'lucide-react';
 
 interface DashboardProps {
@@ -23,6 +24,8 @@ const StatCard: React.FC<{ title: string; value: string | number; icon: React.Re
 );
 
 const Dashboard: React.FC<DashboardProps> = ({ contacts, lang, t, onNavigate }) => {
+  const stats = computeDashboardStats(contacts);
+
   return (
     <div className="p-6 max-w-6xl mx-auto animate-fade-in">
       <div className="mb-8">
@@ -31,29 +34,29 @@ const Dashboard: React.FC<DashboardProps> = ({ contacts, lang, t, onNavigate }) 
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-        <StatCard 
-          title={t('totalContacts')} 
-          value={contacts.length} 
-          icon={<Users className="text-blue-600" size={24} />} 
-          color="bg-blue-50" 
+        <StatCard
+          title={t('totalContacts')}
+          value={stats.totalContacts}
+          icon={<Users className="text-blue-600" size={24} />}
+          color="bg-blue-50"
         />
-        <StatCard 
-          title={t('campaignsSent')} 
-          value="0" 
-          icon={<Send className="text-teal-600" size={24} />} 
-          color="bg-teal-50" 
+        <StatCard
+          title={t('messagesSent')}
+          value={stats.messagesSent}
+          icon={<Send className="text-teal-600" size={24} />}
+          color="bg-teal-50"
         />
-        <StatCard 
-          title={t('successRate')} 
-          value="100%" 
-          icon={<TrendingUp className="text-green-600" size={24} />} 
-          color="bg-green-50" 
+        <StatCard
+          title={t('successRate')}
+          value={stats.successRate}
+          icon={<TrendingUp className="text-green-600" size={24} />}
+          color="bg-green-50"
         />
-        <StatCard 
-          title={t('timeSaved')} 
-          value="2h" 
-          icon={<Clock className="text-purple-600" size={24} />} 
-          color="bg-purple-50" 
+        <StatCard
+          title={t('timeSaved')}
+          value={stats.timeSaved}
+          icon={<Clock className="text-purple-600" size={24} />}
+          color="bg-purple-50"
         />
       </div>
 

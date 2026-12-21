@@ -7,7 +7,8 @@ import {
   Download, BarChart2, CheckCheck, Wifi, WifiOff
 } from 'lucide-react';
 import { Contact, Language } from '../types';
-import { translations } from '../translations';
+import { SERVER, authHeaders } from '../services/apiConfig';
+import { createCampaignLabels } from './whatsAppCampaignLabels';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -31,8 +32,12 @@ interface SendResult {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const SERVER = 'http://localhost:3001';
 const POLL_INTERVAL = 2500;
+
+// Doit rester aligné sur MAX_UPLOAD_BYTES dans whatsapp-server/server.js : ce
+// contrôle évite un aller-retour de 50 Mo pour un refus, il ne le remplace pas.
+const MAX_UPLOAD_MB = 50;
+const BYTES_PER_MB = 1024 * 1024;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -87,11 +92,11 @@ const StepBar: React.FC<{ steps: { id: StepId; label: string }[]; current: StepI
 interface WhatsAppCampaignProps {
   contacts: Contact[];
   lang: Language;
-  t: (key: keyof typeof translations['en'], params?: any) => string;
 }
 
 const WhatsAppCampaign: React.FC<WhatsAppCampaignProps> = ({ contacts, lang }) => {
   const isRtl = lang === 'ar';
+  const lbl = createCampaignLabels(lang);
 
   // ── WhatsApp connection state ──
   const [waStatus, setWaStatus] = useState<WaStatus>('disconnected');
@@ -125,16 +130,16 @@ const WhatsAppCampaign: React.FC<WhatsAppCampaignProps> = ({ contacts, lang }) =
   const stopRef = useRef(false);
 
   const steps: { id: StepId; label: string }[] = [
-    { id: 'connect', label: lang === 'ar' ? 'الاتصال' : lang === 'fr' ? 'Connexion' : 'Connect' },
-    { id: 'compose', label: lang === 'ar' ? 'الرسالة' : lang === 'fr' ? 'Message' : 'Message' },
-    { id: 'contacts', label: lang === 'ar' ? 'جهات الاتصال' : lang === 'fr' ? 'Contacts' : 'Contacts' },
-    { id: 'send', label: lang === 'ar' ? 'الإرسال' : lang === 'fr' ? 'Envoi' : 'Send' },
+    { id: 'connect', label: lbl.stepConnect },
+    { id: 'compose', label: lbl.stepCompose },
+    { id: 'contacts', label: lbl.stepContacts },
+    { id: 'send', label: lbl.stepSend },
   ];
 
   // ── Poll server status ────────────────────────────────────────────────────
   const pollStatus = useCallback(async () => {
     try {
-      const res = await fetch(`${SERVER}/status`, { signal: AbortSignal.timeout(3000) });
+      const res = await fetch(`${SERVER}/status`, { headers: authHeaders(), signal: AbortSignal.timeout(3000) });
       if (!res.ok) throw new Error('Server error');
       const data = await res.json();
       setServerOnline(true);
@@ -154,36 +159,56 @@ const WhatsAppCampaign: React.FC<WhatsAppCampaignProps> = ({ contacts, lang }) =
     return () => clearInterval(interval);
   }, [pollStatus]);
 
-  // ── When connected, auto-advance from connect step ──
-  useEffect(() => {
-    if (waStatus === 'connected' && step === 'connect') {
-      // Don't auto-advance, let user click
-    }
-  }, [waStatus, step]);
-
   // ── Disconnect ────────────────────────────────────────────────────────────
   const handleDisconnect = async () => {
-    if (!confirm(lang === 'fr' ? 'Déconnecter WhatsApp ?' : lang === 'ar' ? 'قطع الاتصال بواتساب؟' : 'Disconnect WhatsApp?')) return;
+    if (!confirm(lbl.confirmDisconnect)) return;
     try {
-      await fetch(`${SERVER}/logout`, { method: 'POST' });
+      const res = await fetch(`${SERVER}/logout`, { method: 'POST', headers: authHeaders() });
+      const data = await res.json().catch(() => null);
+
+      // Un 401 (token absent ou faux) résout la promesse sans erreur : sans ce
+      // contrôle l'écran repassait à l'étape « Connexion » alors que la session
+      // WhatsApp était toujours ouverte côté serveur.
+      if (!res.ok || !data?.ok) {
+        console.error('Échec de /logout:', res.status, data?.error ?? '(corps illisible)');
+        alert(data?.error || lbl.disconnectFailed);
+        return;
+      }
+
       setWaInfo(null);
       setStep('connect');
-    } catch {}
+
+      // Le serveur distingue « déconnecté » de « credentials effacés » : un
+      // dossier verrouillé laisse de quoi rouvrir la session, l'utilisateur doit
+      // le savoir plutôt que de croire l'appareil délié.
+      if (data.cleared === false) alert(data.message || lbl.logoutPartial);
+    } catch (error) {
+      console.error('Requête /logout injoignable:', error);
+      alert(lbl.disconnectFailed);
+    }
   };
 
   // ── Reconnect ─────────────────────────────────────────────────────────────
   const handleReconnect = async () => {
     try {
-      await fetch(`${SERVER}/reconnect`, { method: 'POST' });
-    } catch {}
+      const res = await fetch(`${SERVER}/reconnect`, { method: 'POST', headers: authHeaders() });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        console.error('Échec de /reconnect:', res.status, data?.error ?? '(corps illisible)');
+        alert(data?.error || lbl.reconnectFailed);
+      }
+    } catch (error) {
+      console.error('Requête /reconnect injoignable:', error);
+      alert(lbl.reconnectFailed);
+    }
   };
 
   // ── File picker ────────────────────────────────────────────────────────────
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 50 * 1024 * 1024) {
-      alert(lang === 'fr' ? 'Fichier trop grand (max 50MB)' : 'File too large (max 50MB)');
+    if (file.size > MAX_UPLOAD_MB * BYTES_PER_MB) {
+      alert(lbl.fileTooLarge.replace('{max}', String(MAX_UPLOAD_MB)));
       return;
     }
     setMediaFile(file);
@@ -287,7 +312,7 @@ const WhatsAppCampaign: React.FC<WhatsAppCampaignProps> = ({ contacts, lang }) =
       }
 
       try {
-        const res = await fetch(`${SERVER}/send`, { method: 'POST', body: form });
+        const res = await fetch(`${SERVER}/send`, { method: 'POST', headers: authHeaders(), body: form });
         const data = await res.json();
 
         setResults(prev => {
@@ -362,53 +387,6 @@ const WhatsAppCampaign: React.FC<WhatsAppCampaignProps> = ({ contacts, lang }) =
 
   // ─── Render ────────────────────────────────────────────────────────────────
 
-  const lb = lang === 'fr' ? 'fr' : lang === 'ar' ? 'ar' : 'en';
-
-  const lbl = {
-    title: { en: 'WhatsApp Campaign', fr: 'Campagne WhatsApp', ar: 'حملة واتساب' }[lb],
-    sub: { en: 'Send bulk messages with text and media.', fr: 'Envoyez des messages groupés avec texte et médias.', ar: 'أرسل رسائل جماعية مع نصوص ووسائط.' }[lb],
-
-    // Connect
-    scanQr: { en: 'Scan QR Code', fr: 'Scanner le QR Code', ar: 'مسح رمز QR' }[lb],
-    scanQrDesc: { en: 'Open WhatsApp → ⋮ → Linked Devices → Link a Device', fr: 'Ouvrez WhatsApp → ⋮ → Appareils liés → Lier un appareil', ar: 'افتح واتساب ← ⋮ ← الأجهزة المرتبطة ← ربط جهاز' }[lb],
-    connectedAs: { en: 'Connected as', fr: 'Connecté en tant que', ar: 'متصل بحساب' }[lb],
-    disconnect: { en: 'Disconnect', fr: 'Déconnecter', ar: 'قطع الاتصال' }[lb],
-    reconnect: { en: 'Reconnect', fr: 'Reconnecter', ar: 'إعادة الاتصال' }[lb],
-    next: { en: 'Next →', fr: 'Suivant →', ar: '← التالي' }[lb],
-    serverOffline: { en: 'WhatsApp server offline — run: node whatsapp-server/server.js', fr: 'Serveur WhatsApp hors ligne — lancez: node whatsapp-server/server.js', ar: 'خادم واتساب غير متصل — شغّل: node whatsapp-server/server.js' }[lb],
-
-    // Compose
-    messageLabel: { en: 'Message', fr: 'Message', ar: 'الرسالة' }[lb],
-    messagePlaceholder: { en: 'Hello {name}, we have a special offer for you…', fr: 'Bonjour {name}, nous avons une offre spéciale pour vous…', ar: 'مرحباً {name}، لدينا عرض خاص لك…' }[lb],
-    mediaLabel: { en: 'Attach Image, Video or Document', fr: 'Joindre Image, Vidéo ou Document', ar: 'إرفاق صورة أو فيديو أو مستند' }[lb],
-    tipVariables: { en: 'Use {name} to personalize each message.', fr: 'Utilisez {name} pour personnaliser chaque message.', ar: 'استخدم {name} لتخصيص كل رسالة.' }[lb],
-    preview: { en: 'Preview', fr: 'Aperçu', ar: 'معاينة' }[lb],
-
-    // Contacts
-    selectContacts: { en: 'Select Recipients', fr: 'Choisir les destinataires', ar: 'اختر المستلمين' }[lb],
-    searchContacts: { en: 'Search by name, phone, category…', fr: 'Chercher par nom, téléphone, catégorie…', ar: 'البحث بالاسم أو الهاتف أو الفئة…' }[lb],
-    selectAll: { en: 'Select all', fr: 'Tout sélectionner', ar: 'تحديد الكل' }[lb],
-    deselectAll: { en: 'Clear', fr: 'Effacer', ar: 'إلغاء التحديد' }[lb],
-    noContacts: { en: 'No contacts match your search.', fr: 'Aucun contact trouvé.', ar: 'لا توجد جهات اتصال مطابقة.' }[lb],
-    delayLabel: { en: 'Delay between messages', fr: 'Délai entre les messages', ar: 'التأخير بين الرسائل' }[lb],
-    delayDesc: { en: 'Random delay prevents WhatsApp from blocking your number.', fr: 'Le délai aléatoire protège votre numéro WhatsApp.', ar: 'التأخير العشوائي يحمي رقمك من الحظر.' }[lb],
-    startCampaign: { en: 'Launch Campaign', fr: 'Lancer la campagne', ar: 'إطلاق الحملة' }[lb],
-
-    // Send
-    total: { en: 'Total', fr: 'Total', ar: 'المجموع' }[lb],
-    sent: { en: 'Sent', fr: 'Envoyés', ar: 'تم الإرسال' }[lb],
-    failed: { en: 'Failed', fr: 'Échoués', ar: 'فشل' }[lb],
-    skipped: { en: 'Skipped', fr: 'Ignorés', ar: 'تخطي' }[lb],
-    pause: { en: 'Pause', fr: 'Pause', ar: 'إيقاف مؤقت' }[lb],
-    resume: { en: 'Resume', fr: 'Reprendre', ar: 'استئناف' }[lb],
-    stop: { en: 'Stop', fr: 'Arrêter', ar: 'إيقاف' }[lb],
-    newCampaign: { en: 'New Campaign', fr: 'Nouvelle campagne', ar: 'حملة جديدة' }[lb],
-    downloadReport: { en: 'Download Report', fr: 'Télécharger le rapport', ar: 'تنزيل التقرير' }[lb],
-    done: { en: 'Campaign Complete!', fr: 'Campagne terminée !', ar: 'اكتملت الحملة!' }[lb],
-    currentlySending: { en: 'Sending to:', fr: 'Envoi en cours vers :', ar: 'جاري الإرسال إلى:' }[lb],
-    back: { en: '← Back', fr: '← Retour', ar: 'رجوع →' }[lb],
-  };
-
   // ─── Step: Connect ─────────────────────────────────────────────────────────
   const renderConnect = () => (
     <div className="space-y-6">
@@ -477,7 +455,7 @@ const WhatsAppCampaign: React.FC<WhatsAppCampaignProps> = ({ contacts, lang }) =
                   <img src={qrCode} alt="QR Code" className="w-56 h-56 block" />
                 </div>
                 <p className="text-sm text-slate-500 text-center">
-                  {lang === 'fr' ? 'Le QR code expire dans 60 secondes' : lang === 'ar' ? 'رمز QR ينتهي خلال 60 ثانية' : 'QR code expires in 60 seconds'}
+                  {lbl.qrExpires}
                 </p>
               </>
             ) : waStatus === 'connecting' ? (
@@ -486,7 +464,7 @@ const WhatsAppCampaign: React.FC<WhatsAppCampaignProps> = ({ contacts, lang }) =
                   <Loader2 size={28} className="text-amber-500 animate-spin" />
                 </div>
                 <p className="text-slate-600 font-medium">
-                  {lang === 'fr' ? 'Connexion en cours…' : lang === 'ar' ? 'جاري الاتصال…' : 'Connecting…'}
+                  {lbl.connecting}
                 </p>
               </div>
             ) : (
@@ -495,9 +473,7 @@ const WhatsAppCampaign: React.FC<WhatsAppCampaignProps> = ({ contacts, lang }) =
                   <QrCode size={28} className="text-slate-400" />
                 </div>
                 <p className="text-slate-500 text-sm text-center">
-                  {serverOnline === false
-                    ? (lang === 'fr' ? 'Serveur hors ligne' : lang === 'ar' ? 'الخادم غير متاح' : 'Server offline')
-                    : (lang === 'fr' ? 'Démarrage…' : lang === 'ar' ? 'يبدأ…' : 'Starting…')}
+                  {serverOnline === false ? lbl.serverOfflineShort : lbl.starting}
                 </p>
                 <button onClick={handleReconnect} className="text-teal-600 text-sm font-medium flex items-center gap-1 hover:underline">
                   <RefreshCw size={14} /> {lbl.reconnect}

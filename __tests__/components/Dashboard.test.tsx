@@ -41,9 +41,43 @@ describe('Dashboard', () => {
   it('renders stat cards', () => {
     render(<Dashboard {...defaultProps} />);
     expect(screen.getByText('Total Contacts')).toBeInTheDocument();
-    expect(screen.getByText('Campaigns Sent')).toBeInTheDocument();
+    expect(screen.getByText('Messages Sent')).toBeInTheDocument();
     expect(screen.getByText('Success Rate')).toBeInTheDocument();
     expect(screen.getByText('Time Saved')).toBeInTheDocument();
+  });
+
+  it('shows a dash instead of a fabricated success rate before anything is sent', () => {
+    // Arrange
+    const contacts: Contact[] = [
+      { id: '1', name: 'Alice', phone: '123', source: 'manual', status: 'new' },
+    ];
+
+    // Act
+    render(<Dashboard {...defaultProps} contacts={contacts} />);
+
+    // Assert
+    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.queryByText('100%')).not.toBeInTheDocument();
+  });
+
+  it('derives messages sent and success rate from contact statuses', () => {
+    // Arrange — 4 contacted, 2 of which replied positively
+    const contacts: Contact[] = [
+      { id: '1', name: 'Alice', phone: '111', source: 'manual', status: 'contacted' },
+      { id: '2', name: 'Bob', phone: '222', source: 'manual', status: 'contacted' },
+      { id: '3', name: 'Charlie', phone: '333', source: 'manual', status: 'interested' },
+      { id: '4', name: 'Dina', phone: '444', source: 'manual', status: 'converted' },
+      { id: '5', name: 'Emile', phone: '555', source: 'manual', status: 'new' },
+    ];
+
+    // Act
+    render(<Dashboard {...defaultProps} contacts={contacts} />);
+
+    // Assert
+    expect(screen.getByText('5')).toBeInTheDocument(); // total contacts
+    expect(screen.getByText('4')).toBeInTheDocument(); // messages sent
+    expect(screen.getByText('50%')).toBeInTheDocument(); // success rate
+    expect(screen.getByText('3m')).toBeInTheDocument(); // 4 x 45 s
   });
 
   it('shows "No recent activity" when contacts is empty', () => {

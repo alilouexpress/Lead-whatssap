@@ -12,6 +12,13 @@ dist
 dist-ssr
 *.local
 
+# Rapports de couverture générés par Vitest
+coverage
+
+# WhatsApp server secrets & temp files
+whatsapp-server/auth_session/
+whatsapp-server/uploads/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -8,15 +8,13 @@ import CampaignRunner from './components/CampaignRunner';
 import WhatsAppCampaign from './components/WhatsAppCampaign';
 import { ViewState, Contact, Language } from './types';
 import { translations, t } from './translations';
-import { AlertTriangle, Globe, Database, CheckCircle, XCircle } from 'lucide-react';
+import { Globe, Database, CheckCircle, XCircle } from 'lucide-react';
 import { dbService } from './services/db';
 
 const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<ViewState>('dashboard');
   const [contacts, setContacts] = useState<Contact[]>([]);
-  const [apiKeyMissing, setApiKeyMissing] = useState(false);
   const [lang, setLang] = useState<Language>('en');
-  const [dbReady, setDbReady] = useState(false);
 
   // Settings State
   const dbConfig = dbService.getConfig();
@@ -27,6 +25,27 @@ const App: React.FC = () => {
   // Helper to translate with current lang
   const translate = (key: keyof typeof translations['en'], params?: any) => t(lang, key, params);
 
+  /**
+   * Chemin de secours si IndexedDB/serveur échoue. Un JSON corrompu ne doit pas
+   * remonter : il serait levé depuis le bloc catch appelant et échapperait à
+   * toute gestion.
+   */
+  const loadContactsFromLocalStorage = () => {
+    const saved = localStorage.getItem('leadsup_contacts');
+    if (!saved) return;
+
+    try {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        setContacts(parsed);
+      } else {
+        console.error('Sauvegarde locale ignorée : un tableau de contacts était attendu.');
+      }
+    } catch (parseError) {
+      console.error('Sauvegarde locale illisible, elle est ignorée.', parseError);
+    }
+  };
+
   const loadData = async () => {
       try {
         const savedContacts = await dbService.getContacts();
@@ -34,19 +53,11 @@ const App: React.FC = () => {
       } catch (e) {
         console.error("Failed to load contacts from DB", e);
         // Fallback to local storage if DB fails (migration path)
-        const saved = localStorage.getItem('leadsup_contacts');
-        if (saved) {
-             setContacts(JSON.parse(saved));
-        }
-      } finally {
-        setDbReady(true);
+        loadContactsFromLocalStorage();
       }
     };
 
   useEffect(() => {
-    if (!process.env.API_KEY) {
-      setApiKeyMissing(true);
-    }
     loadData();
   }, []);
 
@@ -89,7 +100,7 @@ const App: React.FC = () => {
       dbService.setConfig(useServer, serverUrl);
       // Reload data based on new source
       loadData();
-      alert("Settings Saved!");
+      alert(translate('settingsSaved'));
   };
 
   const testConnection = async () => {
@@ -109,18 +120,6 @@ const App: React.FC = () => {
 
   const isRtl = lang === 'ar';
 
-  if (apiKeyMissing) {
-     return (
-       <div className="h-screen w-screen bg-red-50 flex flex-col items-center justify-center p-6 text-center" dir={isRtl ? 'rtl' : 'ltr'}>
-         <AlertTriangle size={64} className="text-red-500 mb-6" />
-         <h1 className="text-3xl font-bold text-red-900 mb-4">Configuration Error</h1>
-         <p className="text-red-700 max-w-lg">
-           The <code>API_KEY</code> environment variable is missing.
-         </p>
-       </div>
-     )
-  }
-
   return (
     <div className={`flex h-screen bg-slate-50 overflow-hidden ${isRtl ? 'flex-row-reverse' : 'flex-row'}`} dir={isRtl ? 'rtl' : 'ltr'}>
       <Sidebar 
@@ -135,7 +134,7 @@ const App: React.FC = () => {
         {currentView === 'finder' && <LeadFinder onAddContacts={handleAddContacts} lang={lang} t={translate} />}
         {currentView === 'contacts' && <ContactManager contacts={contacts} onDelete={handleDeleteContact} onUpdate={handleUpdateContact} onImport={handleAddContacts} lang={lang} t={translate} />}
         {currentView === 'campaigns' && <CampaignRunner contacts={contacts} onUpdateContact={handleUpdateContact} lang={lang} t={translate} />}
-        {currentView === 'whatsapp' && <WhatsAppCampaign contacts={contacts} lang={lang} t={translate} />}
+        {currentView === 'whatsapp' && <WhatsAppCampaign contacts={contacts} lang={lang} />}
         
         {currentView === 'settings' && (
           <div className="p-10 max-w-2xl mx-auto animate-fade-in space-y-8">

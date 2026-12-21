@@ -12,6 +12,10 @@ interface CampaignRunnerProps {
   t: (key: keyof typeof translations['en'], params?: any) => string;
 }
 
+/** Les pièces jointes vivent en Base64 dans le state : au-delà, le navigateur souffre. */
+const MAX_ATTACHMENT_MB = 2;
+const MAX_ATTACHMENT_BYTES = MAX_ATTACHMENT_MB * 1024 * 1024;
+
 const CampaignRunner: React.FC<CampaignRunnerProps> = ({ contacts, onUpdateContact, lang, t }) => {
   const [step, setStep] = useState<'setup' | 'running'>('setup');
   const [status, setStatus] = useState<Campaign['status']>('draft');
@@ -69,9 +73,8 @@ const CampaignRunner: React.FC<CampaignRunnerProps> = ({ contacts, onUpdateConta
     if (!files || files.length === 0) return;
 
     const file = files[0];
-    // Limit to 2MB to prevent browser issues with Base64 in state
-    if (file.size > 2 * 1024 * 1024) {
-      alert("File is too large. Please select a file under 2MB.");
+    if (file.size > MAX_ATTACHMENT_BYTES) {
+      alert(t('fileTooLarge', { max: MAX_ATTACHMENT_MB }));
       return;
     }
 
@@ -110,15 +113,18 @@ const CampaignRunner: React.FC<CampaignRunnerProps> = ({ contacts, onUpdateConta
     }
   };
 
+  /** Renvoie une nouvelle file avec le statut de l'élément `index` remplacé. */
+  const queueWithStatusAt = (index: number, itemStatus: 'sent' | 'skipped') =>
+    queue.map((item, i) => (i === index ? { ...item, status: itemStatus } : item));
+
   const markSentAndNext = () => {
-    const updatedQueue = [...queue];
-    updatedQueue[currentIndex].status = 'sent';
-    
+    const updatedQueue = queueWithStatusAt(currentIndex, 'sent');
+
     // Auto-update status to 'contacted' in the main list
     onUpdateContact(updatedQueue[currentIndex].contact.id, { status: 'contacted' });
-    
+
     setQueue(updatedQueue);
-    
+
     checkCompletion(updatedQueue, currentIndex);
     if (currentIndex < queue.length - 1) {
       setCurrentIndex(prev => prev + 1);
@@ -126,8 +132,7 @@ const CampaignRunner: React.FC<CampaignRunnerProps> = ({ contacts, onUpdateConta
   };
 
   const skipAndNext = () => {
-    const updatedQueue = [...queue];
-    updatedQueue[currentIndex].status = 'skipped';
+    const updatedQueue = queueWithStatusAt(currentIndex, 'skipped');
     setQueue(updatedQueue);
 
     checkCompletion(updatedQueue, currentIndex);
@@ -142,6 +147,8 @@ const CampaignRunner: React.FC<CampaignRunnerProps> = ({ contacts, onUpdateConta
   };
   
   const downloadReport = () => {
+     // En-têtes volontairement en anglais : le CSV est relu par des outils, pas
+     // par l'utilisateur, et doit rester stable quelle que soit la langue.
      const headers = ['Name', 'Phone', 'Result'];
      const rows = queue.map(item => [
          `"${item.contact.name.replace(/"/g, '""')}"`,
@@ -340,7 +347,7 @@ const CampaignRunner: React.FC<CampaignRunnerProps> = ({ contacts, onUpdateConta
                   <div className="overflow-hidden">
                     <p className="font-medium text-slate-800 truncate">{contact.name}</p>
                     <p className="text-xs text-slate-500 font-mono truncate">
-                       <span dir="ltr">{contact.phone || "No Phone"}</span>
+                       <span dir="ltr">{contact.phone || t('noPhone')}</span>
                     </p>
                   </div>
                   <div className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 ${
@@ -422,9 +429,9 @@ const CampaignRunner: React.FC<CampaignRunnerProps> = ({ contacts, onUpdateConta
                       <table className="w-full text-sm text-left">
                           <thead className="bg-slate-100 text-slate-500 sticky top-0">
                               <tr>
-                                  <th className="px-4 py-2 font-medium">Name</th>
-                                  <th className="px-4 py-2 font-medium">Phone</th>
-                                  <th className="px-4 py-2 font-medium text-end">Status</th>
+                                  <th className="px-4 py-2 font-medium">{t('nameLabel')}</th>
+                                  <th className="px-4 py-2 font-medium">{t('phoneLabel')}</th>
+                                  <th className="px-4 py-2 font-medium text-end">{t('status')}</th>
                               </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
@@ -480,7 +487,7 @@ const CampaignRunner: React.FC<CampaignRunnerProps> = ({ contacts, onUpdateConta
                 
                 <h3 className="text-2xl font-bold text-slate-800 mb-1">{currentItem.contact.name}</h3>
                 <p className="text-slate-500 font-mono bg-slate-50 px-3 py-1 rounded-lg mb-6">
-                   <span dir="ltr">{currentItem.contact.phone || "No Phone Number"}</span>
+                   <span dir="ltr">{currentItem.contact.phone || t('noPhone')}</span>
                 </p>
 
                 <div className="w-full bg-slate-50 p-4 rounded-xl text-start mb-4 border border-slate-100 max-h-40 overflow-y-auto">

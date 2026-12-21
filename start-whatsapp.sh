@@ -25,7 +25,8 @@ if [ ! -d "whatsapp-server/node_modules" ]; then
 fi
 
 echo "🚀 Démarrage du serveur WhatsApp sur http://localhost:3001"
-echo "   → Ouvrez ensuite http://localhost:5173 dans votre navigateur"
+echo "   → Dans un AUTRE terminal: npm run dev"
+echo "   → Puis ouvrez http://localhost:3000 dans votre navigateur"
 echo "   → Cliquez sur 'WhatsApp' dans la sidebar"
 echo "   → Scannez le QR code avec votre téléphone"
 echo ""

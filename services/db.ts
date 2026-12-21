@@ -117,7 +117,9 @@ const api = {
         if (!res.ok) throw new Error('Server Bulk Error');
     },
     deleteContact: async (id: string) => {
-        const res = await fetch(`${getServerUrl()}?id=${id}`, {
+        // L'id part dans la query string lue par $_GET['id'] : sans encodage, un
+        // id contenant & ou = viserait la mauvaise ligne (ou aucune).
+        const res = await fetch(`${getServerUrl()}?id=${encodeURIComponent(id)}`, {
             method: 'DELETE'
         });
         if (!res.ok) throw new Error('Server Delete Error');

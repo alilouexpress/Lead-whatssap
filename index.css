@@ -1,0 +1,59 @@
+/* ==========================================================================
+   LeadsUp — feuille de style applicative
+   Référencée par index.html. Tailwind (CDN) gère l'essentiel du style :
+   on ne déclare ici que ce que Tailwind ne fournit pas.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Animations
+   `animate-fade-in` est utilisée par Dashboard, LeadFinder, ContactManager,
+   CampaignRunner et WhatsAppCampaign. Elle n'existe pas dans Tailwind :
+   sans cette définition, la classe était inerte.
+   -------------------------------------------------------------------------- */
+@keyframes leadsup-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: leadsup-fade-in 0.25s ease-out both;
+}
+
+/* Respect des préférences d'accessibilité : pas de mouvement imposé. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Support RTL (arabe)
+   -------------------------------------------------------------------------- */
+[dir='rtl'] .leaflet-control-container {
+  direction: ltr;
+}
+
+/* --------------------------------------------------------------------------
+   Carte Leaflet — le conteneur doit avoir une hauteur explicite,
+   sinon la carte ne s'affiche pas.
+   -------------------------------------------------------------------------- */
+.leaflet-container {
+  z-index: 0;
+  font-family: inherit;
+}
+
+/* --------------------------------------------------------------------------
+   Impression : masquer la navigation lors de l'impression d'un rapport.
+   -------------------------------------------------------------------------- */
+@media print {
+  aside,
+  nav {
+    display: none !important;
+  }
+}

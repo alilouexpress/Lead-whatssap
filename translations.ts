@@ -14,7 +14,7 @@ export const translations = {
     welcome: "Welcome back",
     overview: "Here is your campaign overview.",
     totalContacts: "Total Contacts",
-    campaignsSent: "Campaigns Sent",
+    messagesSent: "Messages Sent",
     successRate: "Success Rate",
     timeSaved: "Time Saved",
     growBusiness: "Grow your business with AI",
@@ -38,6 +38,7 @@ export const translations = {
     saveSelected: "Save Selected ({count})",
     saveAll: "Save All",
     noPhone: "No phone found",
+    noAddress: "No address found",
     savedAlert: "Saved {count} leads to your database!",
     errorFetch: "Failed to fetch leads. Please try again.",
     viewDetails: "View Details",
@@ -60,6 +61,8 @@ export const translations = {
     clearFilters: "Clear Filters",
     uncategorized: "Uncategorized",
     filters: "Filters",
+    noCategoriesFound: "No categories found.",
+    clearFiltersHint: "Clear filters to see contacts.",
     
     // Contact Form
     nameLabel: "Name",
@@ -107,6 +110,7 @@ export const translations = {
     addAttachment: "Add Attachment",
     attachments: "Attachments",
     dropFiles: "Upload Image/PDF",
+    fileTooLarge: "File is too large. Please select a file under {max}MB.",
     manualAttachNotice: "⚠️ Note: Attachments cannot be sent automatically. Please drag and drop this file into WhatsApp when it opens.",
     
     // Status
@@ -136,6 +140,7 @@ export const translations = {
     testConnection: "Test Connection",
     connected: "Connected successfully!",
     connectionFailed: "Connection failed. Check URL or XAMPP status.",
+    settingsSaved: "Settings saved.",
     backendDesc: "Connect to a local PHP/MySQL server instead of browser storage."
   },
   fr: {
@@ -149,7 +154,7 @@ export const translations = {
     welcome: "Bon retour",
     overview: "Voici un aperçu de vos campagnes.",
     totalContacts: "Total des contacts",
-    campaignsSent: "Campagnes envoyées",
+    messagesSent: "Messages envoyés",
     successRate: "Taux de succès",
     timeSaved: "Temps gagné",
     growBusiness: "Développez votre activité avec l'IA",
@@ -172,6 +177,7 @@ export const translations = {
     saveSelected: "Enregistrer la sélection ({count})",
     saveAll: "Tout enregistrer",
     noPhone: "Aucun téléphone",
+    noAddress: "Aucune adresse",
     savedAlert: "{count} contacts enregistrés dans la base de données !",
     errorFetch: "Échec de la recherche. Veuillez réessayer.",
     viewDetails: "Voir détails",
@@ -193,6 +199,8 @@ export const translations = {
     clearFilters: "Effacer filtres",
     uncategorized: "Non classé",
     filters: "Filtres",
+    noCategoriesFound: "Aucune catégorie trouvée.",
+    clearFiltersHint: "Effacez les filtres pour voir les contacts.",
 
     // Contact Form
     nameLabel: "Nom",
@@ -239,6 +247,7 @@ export const translations = {
     addAttachment: "Ajouter Pièce Jointe",
     attachments: "Pièces Jointes",
     dropFiles: "Ajouter Image/PDF",
+    fileTooLarge: "Fichier trop volumineux. Choisissez un fichier de moins de {max} Mo.",
     manualAttachNotice: "⚠️ Note: Les fichiers ne sont pas envoyés automatiquement. Veuillez glisser-déposer ce fichier dans WhatsApp une fois ouvert.",
 
     // Status
@@ -267,6 +276,7 @@ export const translations = {
     testConnection: "Tester la connexion",
     connected: "Connecté avec succès !",
     connectionFailed: "Échec de connexion. Vérifiez l'URL ou XAMPP.",
+    settingsSaved: "Paramètres enregistrés.",
     backendDesc: "Connectez-vous à un serveur PHP/MySQL local au lieu du stockage navigateur."
   },
   ar: {
@@ -280,7 +290,7 @@ export const translations = {
     welcome: "مرحبًا بعودتك",
     overview: "إليك نظرة عامة على حملاتك.",
     totalContacts: "إجمالي جهات الاتصال",
-    campaignsSent: "الحملات المرسلة",
+    messagesSent: "الرسائل المرسلة",
     successRate: "معدل النجاح",
     timeSaved: "الوقت الموفر",
     growBusiness: "نمّي عملك باستخدام الذكاء الاصطناعي",
@@ -303,6 +313,7 @@ export const translations = {
     saveSelected: "حفظ المحدد ({count})",
     saveAll: "حفظ الكل",
     noPhone: "لا يوجد هاتف",
+    noAddress: "لا يوجد عنوان",
     savedAlert: "تم حفظ {count} جهة اتصال في قاعدة البيانات!",
     errorFetch: "فشل في جلب البيانات. حاول مرة أخرى.",
     viewDetails: "عرض التفاصيل",
@@ -324,6 +335,8 @@ export const translations = {
     clearFilters: "مسح المرشحات",
     uncategorized: "غير مصنف",
     filters: "المرشحات",
+    noCategoriesFound: "لا توجد فئات.",
+    clearFiltersHint: "امسح المرشحات لعرض جهات الاتصال.",
 
     // Contact Form
     nameLabel: "الاسم",
@@ -370,6 +383,7 @@ export const translations = {
     addAttachment: "إضافة مرفق",
     attachments: "المرفقات",
     dropFiles: "إضافة صورة/PDF",
+    fileTooLarge: "الملف كبير جدًا. يرجى اختيار ملف أصغر من {max} ميجابايت.",
     manualAttachNotice: "⚠️ ملاحظة: لا يمكن إرسال المرفقات تلقائيًا. يرجى سحب وإفلات هذا الملف في واتساب عند فتحه.",
     
     // Status
@@ -398,6 +412,7 @@ export const translations = {
     testConnection: "اختبار الاتصال",
     connected: "تم الاتصال بنجاح!",
     connectionFailed: "فشل الاتصال. تحقق من الرابط أو XAMPP.",
+    settingsSaved: "تم حفظ الإعدادات.",
     backendDesc: "الاتصال بسيرفر PHP/MySQL محلي بدلاً من التخزين في المتصفح."
   }
 };
